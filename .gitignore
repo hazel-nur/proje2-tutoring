@@ -1,6 +1,11 @@
 node_modules/
 .env
+.env.local
 dist/
-*.log
-.DS_Store
+.next/
 .expo/
+*.log
+*.tsbuildinfo
+.DS_Store
+src/generated/
+coverage/
