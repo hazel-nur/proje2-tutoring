@@ -1,0 +1,44 @@
+# AKIŞ 3: Eğitmen müsaitlik ekler, listede görür, siler (tekrar çalıştırılabilsin diye kendi eklediğini siler).
+# Önkoşul: backend çalışıyor + `npm run seed`.
+#
+# DÜRÜST NOT: Maestro çalıştırılamadığı için DENENMEDİ. "Sil" butonu hem satırda hem onay penceresinde
+# geçtiği için onay penceresindeki ikinci "Sil"e index ile dokunulur; cihazda sıra farklıysa index'i ayarlayın.
+appId: com.example.tutoring
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: subflows/giris.yaml
+    env: { EMAIL: "egitmen@tutoring.test", SIFRE: "Test1234!" }
+
+# Eğitmen sekmeleri: Müsaitlik / Randevular / Profil
+- assertVisible: "Müsaitlik"
+- tapOn: "Müsaitlik"
+- assertVisible: "Öğrencilerin randevu alabileceği saatler"
+
+# Yeni aralık: ilk gün, 20:00 - 21:00 (seed'deki 09:00-13:00 ile çakışmaz)
+- tapOn:
+    text: "10:00"                      # Başlangıç kutusu
+- eraseText: 10
+- inputText: "20:00"
+- tapOn:
+    text: "13:00"                      # Bitiş kutusu
+- eraseText: 10
+- inputText: "21:00"
+- hideKeyboard
+- tapOn: "Müsaitlik ekle"
+- assertVisible: "20:00 – 21:00"        # "Eklediklerim" listesinde
+
+# Aynı aralığı tekrar eklemek çakışma hatası vermeli
+- tapOn: "Müsaitlik ekle"
+- assertVisible: "Bu aralık mevcut bir müsaitlikle çakışıyor."
+
+# Sil
+- tapOn:
+    text: "Sil"
+    index: 0
+- assertVisible: "Müsaitlik sil"
+- tapOn:
+    text: "Sil"
+    index: 1                           # onay penceresindeki "Sil"
+- assertNotVisible: "20:00 – 21:00"

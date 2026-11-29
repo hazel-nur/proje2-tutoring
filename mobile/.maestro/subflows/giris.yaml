@@ -1,0 +1,12 @@
+# Ortak alt akış: giriş yapar. Kullanım (başka akıştan):
+#   - runFlow:
+#       file: subflows/giris.yaml
+#       env: { EMAIL: "ogrenci@tutoring.test", SIFRE: "Test1234!" }
+appId: com.example.tutoring
+---
+- tapOn: "ogrenci@tutoring.test"      # E-posta kutusu (placeholder metni)
+- inputText: ${EMAIL}
+- tapOn: "••••••••"                    # Şifre kutusu (placeholder metni)
+- inputText: ${SIFRE}
+- hideKeyboard
+- tapOn: "Giriş yap"

@@ -5,7 +5,7 @@ Bu belge, projeyi **hiç kod okumadan** anlamak isteyenler içindir. Her adımda
 - **NE yaptık?**
 - **NEDEN yaptık?**
 
-Sonda terim sözlüğü ve video çekimi için akış vardır.
+Sonda terim sözlüğü ve video çekimi için akış vardır. (Sonradan eklenen testler, CI, Nginx, wireframe, Sentry, EAS ve deploy rehberi: Bölüm 11.)
 
 ---
 
@@ -31,6 +31,28 @@ Sonda terim sözlüğü ve video çekimi için akış vardır.
 
 | # | Başlık | Bu projede nerede? |
 |---|---|---|
+| 1 | **Discovery** (ihtiyacı keşfet) | Bölüm 4: problem, kullanıcılar, ihtiyaçlar. **Yeni:** web vs mobil persona farkı ve neden Proje 1 = web, Proje 2 = mobil + admin web |
+| 2 | **PRD** (ne yapılacak belgesi) (+ wireframe) | Bölüm 5: özellik listesi, roller, kurallar. **Yeni:** 8 ekranlık SVG wireframe + kullanıcı akışı: `docs/WIREFRAME.md`, `docs/wireframes/` |
+| 3 | **DB / Mimari** (+ S3) | Bölüm 6: tablolar, katmanlar. Dosya: `docs/ERD.dbml`, `backend/prisma/schema.prisma`. S3: `backend/src/storage/` (opsiyonel) |
+| 4 | **Backend** | Bölüm 7: API'nin adım adım yazılışı. Klasör: `backend/`. **Yeni:** isteğe bağlı Sentry (`@sentry/node`, varsayılan kapalı), `TRUST_PROXY` desteği |
+| 5 | **Client** (istemci: web + mobil) | Bölüm 8: mobil (`mobile/`) ve admin web (`admin-web/`). **Yeni:** admin web'e lint + Sentry iskeleti, mobilde Sentry iskeleti |
+| 6 | **Integration** (bağlama) / E2E / çapraz platform | Bölüm 9: parçaların birbirine bağlanması ve testler. **Yeni (Bölüm 11):** Playwright E2E, çapraz platform betiği, Maestro akış dosyaları (çalıştırılamadı) |
+| 7 | **Deploy** (yayına alma) | Bölüm 10: Docker, ortam değişkenleri. **Yeni (Bölüm 11):** GitHub Actions CI, Nginx + SSL örneği, `docker-compose.prod.yml`, Sentry, `mobile/eas.json` (EAS Build), `docs/DEPLOY_REHBERI.md`, `docs/EAS_BUILD_ADIM_ADIM.md` |
+
+### Hocanın yol haritasında yapılmayanlar (dürüstçe)
+
+| Konu | Durum | Neden (basitçe) |
+|---|---|---|
+| Yönetilen veritabanının (Neon, Supabase, Render, Railway) **fiilen kurulması** | **Yapılmadı** | Dış hizmet, hesap ve gerekirse ücret ister; burada bağlanılamaz. Program sadece `DATABASE_URL` adresi ister; kurulum ve yedek adımları `docs/DEPLOY_REHBERI.md`'de **yazıldı** |
+| Vercel hesabı ve CI/CD ile web yayını | **Yapılmadı** | Vercel hesabı gerekir. Adımlar rehberde yazılı; yerine denenebilen GitHub Actions CI ve Docker + Nginx örneği hazırlandı |
+| EAS hesabı ve gerçek mobil derleme (`.aab`, TestFlight) | **Yapılmadı** | Expo, Apple Developer ve Google Play hesabı gerekir. `eas.json` ve rehber hazır, derleme alınmadı |
+| Gerçek yayın (canlı sunucu, alan adı, SSL) | **Yapılmadı** | Kiralık sunucu ve alan adı gerekir; burada yok |
+| Maestro testlerinin çalıştırılması | **Yapılmadı** | Emülatör/cihaz ve Maestro yok; akış dosyaları yazıldı |
+| HeroUI | **Yapılmadı** | Hazır bir arayüz kütüphanesi. Biz Tailwind CSS ve kendi küçük bileşenlerimizi kullandık, ek kütüphane gerekmedi |
+
+Ayrıca yazılıp **denenemeyenler:** Docker imajları ve `docker-compose.prod.yml` (bu ortamda Docker yok), GitHub Actions akışı (GitHub'da çalıştırılamadı), gerçek Sentry hesabı, mobilin cihazda çalışması.
+
+---|---|---|
 | 1 | **Discovery** (ihtiyacı keşfet) | Bölüm 4: problem, kullanıcılar, ihtiyaçlar |
 | 2 | **PRD** (ne yapılacak belgesi) | Bölüm 5: özellik listesi, roller, kurallar |
 | 3 | **DB / Mimari** | Bölüm 6: tablolar, katmanlar. Dosya: `docs/ERD.dbml`, `backend/prisma/schema.prisma` |
@@ -87,7 +109,13 @@ Sonda terim sözlüğü ve video çekimi için akış vardır.
 | **Cookie oturumu** | Web'de bileti tarayıcının çerezinde (JavaScript'in göremediği şekilde) tutmak. |
 | **Docker** | Uygulamayı "kutuya" koyup her bilgisayarda aynı çalıştırma yöntemi. |
 | **Birim test (unit test)** | Tek bir parçayı (örn. "çakışma kontrolü") kendi başına denemek. |
-| **E2E test** | Uygulamayı gerçekten çalıştırıp baştan sona denemek. |
+| **E2E test** | Uygulamayı gerçekten çalıştırıp baştan sona denemek. Web için Playwright, mobil için Maestro. |
+| **Çapraz platform testi** | Bir istemcide (web) yapılan değişikliğin diğerinde (mobil) görünüp görünmediğini denemek. |
+| **CI / CD** | Kodu gönderince otomatik derleme+test (CI) ve otomatik yayın (CD). |
+| **Nginx / ters vekil** | İnternetten gelen isteği doğru programa ileten kapı görevlisi. |
+| **SSL / HTTPS** | Bağlantıyı şifreleyen sertifika (adres çubuğundaki kilit). |
+| **Sentry** | Çalışma anındaki hataları toplayan izleme hizmeti. |
+| **EAS Build** | Expo'nun bulutta Android `.aab` / iOS `.ipa` üreten hizmeti. |
 
 ---
 
@@ -103,6 +131,26 @@ Sonda terim sözlüğü ve video çekimi için akış vardır.
 | Admin / Platform | Kalite kontrol, kullanıcı ve veri yönetimi | Eğitmen onayı, silinenleri geri alma, istatistik |
 
 **NEDEN?** Önce problemi doğru anlamazsak yanlış şeyi güzel yaparız. Bu tablo her kararın "kime hizmet ediyor?" cevabıdır.
+
+### 4.1 Web kullanıcısı ile mobil kullanıcı aynı mı? (persona farkı)
+
+Hocanın sorusu: *"Web kullanıcısı ile mobil kullanıcının kullanım senaryoları aynı mı, ayrışıyor mu?"* Bizde **ayrışıyor**:
+
+| | **Mobil** (Öğrenci, Eğitmen, Veli) | **Admin web** (Admin) |
+|---|---|---|
+| Ne zaman / nerede? | Yolda, derse girmeden önce; kısa ve sık | Masa başında; uzun oturum |
+| Ne yapar? | **Hızlı tüketim:** eğitmen bul, boş saati seç, randevu al, kalan dersi gör, müsaitlik gir | **Veri girişi ve yönetim:** eğitmeni onayla, randevu durumunu yönet, rol ver, silinenleri geri al, istatistik oku |
+| Ek özellik | Kamera, konum, biyometrik giriş, push bildirimi, internetsiz okuma | Yok (tarayıcı yeterli) |
+| Ekran | Tek sütun, alt sekmeler; her rolün sekmesi farklı | Yan menü, tablolar, filtreler |
+
+Yani mobil "işimi hızlıca hallet", web "sistemi yönet" ekranıdır. İkisi aynı backend'e bağlanır; bu yüzden birinde yapılan değişiklik diğerinde görünür. Ayrıntı ve çizimler: `docs/WIREFRAME.md`.
+
+### 4.2 Neden Proje 1 = web, Proje 2 = mobil + admin web?
+
+**Şartname gereği** iki proje farklı istemci türlerini göstermeliydi: **Proje 1 (Depo/Stok) bir web uygulamasıdır**; **Proje 2 (Tutoring) bir mobil uygulamadır** (React Native + Expo).
+Proje 2'ye ek olarak bir **admin web paneli** koyduk çünkü (1) hocanın yol haritası hem web hem mobil istemcinin aynı backend ile çalıştığını (çapraz platform testi) göstermemizi istiyor, ve
+(2) Admin işleri (onay, rol, silinenler, istatistik) uzun ve tablo ağırlıklı olduğu için telefondan değil bilgisayardan yapılır. Öğrenci/eğitmen/veli ise zaten mobilde olduğu için onlara ayrıca web yazılmadı.
+Proje 1'de ise kullanıcılar (depo personeli, yöneticiler) masa başında çalıştığından web doğru araçtı; mobil uygulama yazılmadı.
 
 ---
 
@@ -278,11 +326,57 @@ Aşağıdaki sıra, işin mantıklı ilerleyiş sırasıdır.
 - Açılışta backend otomatik `prisma migrate deploy` çalıştırır (tabloları kurar).
 - **Ortam değişkenleri:** sırlar (JWT, veritabanı) koda değil `.env` dosyasına konur; `.env` Git'e **girmez**, `.env.example` örnek olarak girer.
 - **DÜRÜST NOT:** Bu ortamda Docker çalışmadığı için imajlar **build edilmedi**. Dosyalar standart kalıplarla yazıldı; ilk çalıştırmada küçük düzeltme gerekebilir.
-- Üretimde: güçlü `JWT_*` sırları, `COOKIE_SECURE=true` (https), `CORS_ORIGIN` düzeltmesi.
+- Üretimde: güçlü `JWT_*` sırları, `COOKIE_SECURE=true` (https), `CORS_ORIGIN` düzeltmesi, `TRUST_PROXY=1` (Nginx arkasında).
+- Nginx, SSL, yönetilen veritabanı, Vercel, EAS ve hata izleme eklentileri için **Bölüm 11** ve `docs/DEPLOY_REHBERI.md`.
 
 ---
 
-## 11. Sık karşılaşılan sorular
+## 11. Sonradan eklenenler (yol haritası tamamlama)
+
+### 11.1 Playwright ile E2E testi (Admin web)
+**NE?** "E2E" uçtan uca demek. Playwright gerçek bir Chrome açar, sayfaya yazar, düğmelere basar; biz de "şu yazı görünmeli" diye kontrol ederiz. Dosyalar: `admin-web/e2e/`.
+**Hangi senaryolar?** (1) Admin girişi → panel, yanlış şifre, girişsiz erişim. (2) **Admin dışı rol (Öğrenci/Eğitmen) panele giremez.** (3) Eğitmen onayı. (4) Randevu: Bekliyor → Onayla → Tamamla (+ iptal). (5) Soft delete → Silinenler → geri al → kalıcı sil.
+**NEDEN?** Birim testleri parçaları tek tek dener; E2E ise "ekran + backend + veritabanı birlikte çalışıyor mu?" sorusunu cevaplar.
+**Nasıl çalıştırılır?** Kök README'deki "E2E ve çapraz platform testleri". `npx playwright install` gerekmez; bilgisayardaki Chrome kullanılır.
+
+### 11.2 Çapraz platform testi
+**NE?** `backend/scripts/cross-platform.sh`: Admin web'in kullandığı uçla (örn. eğitmeni onayla, randevuyu tamamla, sil) bir değişiklik yapar, **hemen ardından** mobilin kullandığı uçtan (öğrenci/eğitmen token'ı) okur ve değişikliği görür. Tersi de denenir (eğitmen mobilde onaylar → Admin web'de görünür).
+**NEDEN?** Yol haritası "Web'de yapılan değişikliğin mobilde anında yansıdığını doğrula" diyor. Telefon ve web aynı backend'i kullandığı için değişiklik API'de anında görünür.
+**Dürüst durum:** API katmanı ve Admin ekranı denendi. Mobil ekran cihazda denenmedi; mobil önbellek (30 sn) yüzünden ekran yeniden açılınca/çekip yenilenince güncellenir.
+
+### 11.3 Maestro (mobil E2E akışları)
+**NE?** `mobile/.maestro/*.yaml`: giriş, randevu al, eğitmen müsaitlik akışları. Maestro, telefonda/emülatörde "şuna dokun, şunu yaz, şu görünmeli" diyen bir araçtır.
+**Dürüst durum:** **Çalıştırılamadı** (emülatör/cihaz ve Maestro yok). Dosyalar yazıldı, YAML olarak ayrıştırıldı; seçiciler cihazda denenmedi.
+
+### 11.4 CI (GitHub Actions)
+**NE?** `.github/workflows/ci.yml`. Kodu GitHub'a gönderince GitHub otomatik olarak derler, lint ve testleri çalıştırır (PostgreSQL ile): backend (build, lint, birim, e2e), admin web (lint, build), mobil (tsc). Playwright + çapraz platform testi ayrı ve opsiyonel bir iş.
+**NEDEN?** "Bende çalışıyordu" sorununu bitirir; bozuk kod fark edilmeden ana dala girmez.
+**Dürüst durum:** Dosya yazıldı ve YAML'ı doğrulandı; ama GitHub'da çalıştırılamadı.
+
+### 11.5 Nginx ve üretim örneği
+**NE?** Nginx, internetten gelen isteği karşılayıp doğru programa ileten bir "kapı görevlisi"dir. `deploy/nginx/default.conf` ve `docker-compose.prod.yml`: dışarıya sadece nginx açılır; veritabanı, backend ve admin web içeride gizli kalır. İki adres kullanılır: `admin.` (admin web) ve `api.` (mobilin bağlandığı backend). SSL (https) için Let's Encrypt örneği yorum satırı olarak durur. Nginx arkasında `TRUST_PROXY=1` verilir; yoksa backend herkesi tek kişi sanar ve hız sınırı herkesi engelleyebilir.
+**Dürüst durum:** `nginx -t` ve yerel nginx ile vekil denemesi yapıldı; Docker olmadığı için compose dosyası çalıştırılamadı.
+
+### 11.6 Wireframe
+**NE?** Ekranların sade taslak çizimleri: mobil (giriş, eğitmen arama, randevu al, paketlerim, eğitmen müsaitlik) ve admin web (panel, eğitmen onayı, silinenler). Kullanıcı akışı diyagramı ve web-mobil persona farkı da var.
+**Nerede?** `docs/WIREFRAME.md` ve `docs/wireframes/*.svg`. (Figma yerine elle çizilmiş SVG.)
+
+### 11.7 Sentry (hata izleme)
+**NE?** Uygulamada beklenmedik bir hata olunca bunu bir panelde toplayan hizmet; backend, admin web ve mobilde iskelet hazır.
+**Nasıl?** `SENTRY_DSN` (mobilde `EXPO_PUBLIC_SENTRY_DSN`) verilirse açılır; verilmezse tamamen kapalıdır (hiçbir şey yüklenmez, hiçbir veri gitmez). Backend'de sadece 5xx hataları gönderilir.
+**Dürüst durum:** Gerçek hesapla denenmedi; backend ve admin web için kapalı ve sahte DSN'li açılış, mobil için `tsc` denendi.
+
+### 11.8 EAS Build hazırlığı (mobil dağıtım)
+**NE?** `mobile/eas.json` (development / preview / production profilleri; production Android **.aab** üretir), `app.json` alanları ve `docs/EAS_BUILD_ADIM_ADIM.md` (hesap açma, `eas login`, `eas build`, TestFlight ve Play Console notları).
+**Dürüst durum:** Hesap olmadığı için hiçbir derleme **çalıştırılmadı**.
+
+### 11.9 Deploy rehberi
+**NE?** `docs/DEPLOY_REHBERI.md`: çok basit anlatımla backend'i VPS/Render'a Docker ile kurma, Nginx + Let's Encrypt SSL, yönetilen PostgreSQL seçenekleri ve `DATABASE_URL` değiştirme, düzenli yedek (`pg_dump` + cron), admin web'i Vercel'e GitHub ile otomatik yayınlama, üretim `.env` kontrol listesi ve duman testi listesi.
+**Dürüst durum:** Hiçbir gerçek hesap/anahtar yoktur (yer tutucular); adımlar canlıda **denenmedi**.
+
+---
+
+## 12. Sık karşılaşılan sorular
 
 | Soru | Cevap |
 |---|---|
@@ -295,7 +389,7 @@ Aşağıdaki sıra, işin mantıklı ilerleyiş sırasıdır.
 
 ---
 
-# 12. VİDEO AKIŞI (kod okumadan, ~8-10 dakika)
+# 13. VİDEO AKIŞI (kod okumadan, ~8-10 dakika)
 
 Hedef: Sadece **ekranları** gösterip anlatmak. Hazırlık: backend açık, `npm run seed` yapılmış, Admin web `http://localhost:3200`, Swagger `http://localhost:<port>/api`.
 
@@ -335,4 +429,5 @@ Hedef: Sadece **ekranları** gösterip anlatmak. Hazırlık: backend açık, `np
 6. **Söyle:** "Aynı kural kullanıcı, ders, paket, randevu, yorum, müsaitlik, profil... tüm modüllerde aynı."
 
 ### Kapanış (30 sn)
-- Testleri göster: terminalde `npm test` (84 test geçti). Docker ve mobilin cihazda denenmediğini dürüstçe söyle.
+- Testleri göster: terminalde `npm test` (84 test geçti), `bash scripts/cross-platform.sh` (web'de değişiklik → mobil ucunda anında görünür) ve `admin-web`'de `npm run test:e2e` (Playwright, tarayıcı kendi kendine tıklar).
+- Dürüstçe söyle: Docker, Maestro, EAS derlemesi, Vercel ve gerçek yayın denenmedi; mobil cihazda çalıştırılmadı.

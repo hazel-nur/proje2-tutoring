@@ -1,0 +1,198 @@
+# CI = "Sürekli Entegrasyon": kodu GitHub'a her gönderdiğinde (push / pull request)
+# GitHub otomatik olarak derler ve testleri çalıştırır. Bir şey bozulduysa kırmızı X görürsün.
+#
+# DÜRÜST NOT: Bu dosya yazıldı ve YAML söz dizimi doğrulandı; ama GitHub Actions'ı
+# yerelde çalıştıramadığım için akış GitHub üzerinde henüz denenmedi.
+name: CI
+
+on:
+  push:
+    branches: [main, master, tamamlandi]
+  pull_request:
+  workflow_dispatch: # Actions sekmesinden elle de başlatılabilir
+
+# Aynı dalda yeni push gelince eski çalışmayı iptal et
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24" # backend/Dockerfile ile aynı sürüm
+
+jobs:
+  # ---------------------------------------------------------------- BACKEND
+  backend:
+    name: Backend (build, lint, birim test, e2e)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    # Gerçek bir PostgreSQL (e2e testi veritabanı ister)
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tutoring_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tutoring_db"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tutoring_db?schema=public
+      JWT_SECRET: ci-access-secret
+      JWT_REFRESH_SECRET: ci-refresh-secret
+      CORS_ORIGIN: http://localhost:3200
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+      - name: Prisma Client üret
+        run: npm run prisma:generate
+      - name: Migration'ları uygula
+        run: npm run prisma:deploy
+      - name: Derle
+        run: npm run build
+      - name: Lint
+        run: npm run lint
+      - name: Birim testleri
+        run: npm test
+      - name: e2e duman testi
+        run: npm run test:e2e
+
+  # ------------------------------------------------------------- ADMIN WEB
+  admin-web:
+    name: Admin web (lint, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: admin-web/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
+        env:
+          API_URL: http://localhost:3002
+
+  # ----------------------------------------------------------------- MOBİL
+  # Mobilde cihaz/emülatör gerektiren test CI'da yok; sadece TypeScript tip kontrolü yapılır.
+  mobile:
+    name: Mobil (TypeScript tip kontrolü)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: tsc --noEmit
+        run: npm run typecheck
+
+  # ------------------------------------------- PLAYWRIGHT (OPSİYONEL, AYRI)
+  # Tarayıcı testleri yavaş ve daha kırılgandır; bu yüzden ayrı bir job.
+  # continue-on-error: bu job kırmızı olsa bile yukarıdaki işler başarılı sayılır.
+  # Sadece elle başlatınca (workflow_dispatch) veya push'ta çalışır.
+  # Burada ayrıca çapraz platform betiği (admin web <-> mobil uçları) çalıştırılır.
+  playwright:
+    name: Admin web E2E + çapraz platform (Playwright, opsiyonel)
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    needs: [backend, admin-web]
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tutoring_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tutoring_db"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tutoring_db?schema=public
+      JWT_SECRET: ci-access-secret
+      JWT_REFRESH_SECRET: ci-refresh-secret
+      CORS_ORIGIN: http://localhost:3200
+      # E2E sırasında çok giriş yapılır; hız sınırını gevşet
+      AUTH_THROTTLE_LIMIT: "1000"
+      THROTTLE_LIMIT: "10000"
+      API_URL: http://localhost:3002
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Backend hazırla (kur, migration, seed, başlat)
+        working-directory: backend
+        run: |
+          npm ci
+          npm run prisma:generate
+          npm run prisma:deploy
+          npm run build
+          npm run seed
+          PORT=3002 nohup node dist/main > ../backend.log 2>&1 &
+          npx --yes wait-on http://localhost:3002/
+
+      - name: Çapraz platform betiği (admin web uçları <-> mobil uçları)
+        working-directory: backend
+        run: BASE=http://localhost:3002 bash scripts/cross-platform.sh
+
+      - name: Admin web hazırla (kur, derle, başlat)
+        working-directory: admin-web
+        run: |
+          npm ci
+          npm run build
+          nohup npx next start -p 3200 > ../admin-web.log 2>&1 &
+          npx --yes wait-on http://localhost:3200/login
+
+      # GitHub'ın Ubuntu makinelerinde Google Chrome zaten kurulu: `playwright install` gerekmez
+      - name: Playwright testleri
+        working-directory: admin-web
+        run: npm run test:e2e
+        env:
+          CI: "true"
+          CHROME_PATH: /usr/bin/google-chrome
+
+      - name: Hata olursa raporları yükle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-sonuc
+          path: |
+            admin-web/test-results/
+            backend.log
+            admin-web.log

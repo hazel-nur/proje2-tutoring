@@ -1,0 +1,27 @@
+# AKIŞ 1: Giriş. Doğru şifre -> öğrenci sekmeleri; yanlış şifre -> hata mesajı.
+# Çalıştırma:  maestro test mobile/.maestro/login.yaml   (emülatör/cihazda uygulama + çalışan backend gerekir)
+#
+# DÜRÜST NOT: Bu dosya YAZILDI ama Maestro bu ortamda çalıştırılamadığı için (emülatör/cihaz yok)
+# DENENMEDİ. Seçiciler (metinler) ekran kodundan okunarak yazıldı; ilk çalıştırmada küçük ayar gerekebilir.
+appId: com.example.tutoring
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Tutoring'e giriş"
+
+# --- Yanlış şifre ---
+- runFlow:
+    file: subflows/giris.yaml
+    env: { EMAIL: "ogrenci@tutoring.test", SIFRE: "yanlis-sifre" }
+- assertVisible: "Email veya şifre hatalı."
+- assertVisible: "Tutoring'e giriş"    # hâlâ giriş ekranındayız
+
+# --- Doğru şifre ---
+- clearState
+- launchApp
+- runFlow:
+    file: subflows/giris.yaml
+    env: { EMAIL: "ogrenci@tutoring.test", SIFRE: "Test1234!" }
+- assertVisible: "Eğitmen ara"          # öğrenci ana sekmesi
+- assertVisible: "Randevularım"
+- assertVisible: "Paketlerim"

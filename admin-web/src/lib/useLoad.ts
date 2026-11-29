@@ -7,7 +7,8 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // fn'in bağımlılıkları dışarıdan (deps) verilir; bu yüzden uyarı bilinçli kapatıldı
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   const run = useCallback(fn, deps);
 
   const reload = useCallback(async () => {
@@ -23,6 +24,8 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   }, [run]);
 
   useEffect(() => {
+    // Sayfa açılınca veriyi getir (yükleme durumu bilinçli olarak burada güncellenir)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void reload();
   }, [reload]);
 

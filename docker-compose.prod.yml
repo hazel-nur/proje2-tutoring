@@ -1,0 +1,85 @@
+# ÜRETİM (production) ÖRNEĞİ: dışarıya SADECE nginx açılır (80/443).
+# postgres, backend ve admin-web dışarıya port açmaz; sadece Docker'ın iç ağında birbirleriyle konuşur.
+#
+# Kullanım:
+#   Değişkenleri ortama verin (ya da bir .env dosyasına yazın) ve değerleri DEĞİŞTİRİN
+#   docker compose -f docker-compose.prod.yml up --build -d
+#   docker compose -f docker-compose.prod.yml exec backend npm run seed   (sadece ilk kurulumda, isteğe bağlı)
+#
+# Dürüst not: Bu dosya Docker olmayan ortamda yazıldı; `docker compose up` ile DENENMEDİ.
+# nginx ayarının söz dizimi ise `nginx -t` ile denendi.
+#
+# Gerekli değişkenler: POSTGRES_PASSWORD, JWT_SECRET, JWT_REFRESH_SECRET, ADMIN_URL (örn. https://admin.ORNEK-ALAN-ADI.com)
+# Yönetilen veritabanı (Neon/Supabase...) kullanacaksanız "postgres" servisini silin ve backend'deki DATABASE_URL'i
+# o servisin adresiyle değiştirin (bkz. docs/DEPLOY_REHBERI.md).
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
+      POSTGRES_DB: tutoring_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tutoring_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/tutoring_db?schema=public
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET gerekli}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET gerekli}
+      PORT: 3000
+      # Tarayıcıdan gelen istekler için izinli adres(ler). Mobil uygulama CORS'a takılmaz (tarayıcı değildir).
+      CORS_ORIGIN: ${ADMIN_URL:-http://localhost}
+      # nginx arkasındayız: gerçek istemci IP'si X-Forwarded-For'dan okunur (hız sınırı için şart)
+      TRUST_PROXY: "1"
+      # İsteğe bağlı hata izleme (boşsa kapalı)
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    # "ports" YOK: dışarıdan doğrudan erişilemez, sadece nginx üzerinden
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  admin-web:
+    build: ./admin-web
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      API_URL: http://backend:3000
+      # HTTPS (SSL) açtıysanız true; yalnızca HTTP ile deniyorsanız false bırakın
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - admin-web
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"   # SSL açınca kullanılır (deploy/nginx/default.conf içindeki yorumlara bakın)
+    volumes:
+      # default.conf, nginx'in conf.d klasörüne konur ve otomatik yüklenir
+      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      # Let's Encrypt için (SSL kurulumunda): sertifikalar ve doğrulama klasörü
+      # - ./deploy/certbot/conf:/etc/letsencrypt:ro
+      # - ./deploy/certbot/www:/var/www/certbot:ro
+
+volumes:
+  pgdata:

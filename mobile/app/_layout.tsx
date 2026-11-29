@@ -6,6 +6,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { QueryProvider, clearCache } from '@/lib/query';
 import { homeFor } from '@/lib/routes';
+import { initSentry } from '@/lib/sentry';
+
+initSentry(); // EXPO_PUBLIC_SENTRY_DSN yoksa hiçbir şey yapmaz
 
 // Oturum durumuna göre yönlendirme: girişsizse (auth) grubuna, girişliyse rolün ana sekmesine
 function Gate() {

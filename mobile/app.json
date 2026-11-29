@@ -16,6 +16,10 @@
         "NSPhotoLibraryUsageDescription": "Profil fotoğrafı seçmek için galeri kullanılır.",
         "NSLocationWhenInUseUsageDescription": "Yakındaki dersleri göstermek için konum kullanılır.",
         "NSFaceIDUsageDescription": "Uygulamaya hızlı ve güvenli giriş için Face ID kullanılır."
+      },
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "android": {
@@ -32,7 +36,8 @@
         "ACCESS_COARSE_LOCATION",
         "USE_BIOMETRIC",
         "USE_FINGERPRINT"
-      ]
+      ],
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro",
@@ -41,11 +46,30 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-image-picker", { "photosPermission": "Profil fotoğrafı seçmek için galeri erişimi gerekir.", "cameraPermission": "Profil fotoğrafı çekmek için kamera erişimi gerekir." }],
-      ["expo-location", { "locationWhenInUsePermission": "Yakındaki dersleri göstermek için konum kullanılır." }],
-      ["expo-local-authentication", { "faceIDPermission": "Uygulamaya hızlı ve güvenli giriş için Face ID kullanılır." }],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Profil fotoğrafı seçmek için galeri erişimi gerekir.",
+          "cameraPermission": "Profil fotoğrafı çekmek için kamera erişimi gerekir."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yakındaki dersleri göstermek için konum kullanılır."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Uygulamaya hızlı ve güvenli giriş için Face ID kullanılır."
+        }
+      ],
       "expo-notifications"
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    },
+    "description": "Öğrenci - eğitmen randevu uygulaması (okul projesi)"
   }
 }

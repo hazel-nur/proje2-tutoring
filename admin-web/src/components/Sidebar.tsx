@@ -20,6 +20,7 @@ export default function Sidebar() {
     const c = document.cookie.split('; ').find((x) => x.startsWith('tutoring_user='));
     if (c) {
       try {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setKisi(JSON.parse(decodeURIComponent(decodeURIComponent(c.split('=')[1]))));
       } catch {
         /* görüntüleme amaçlı, önemsiz */

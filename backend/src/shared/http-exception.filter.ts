@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { hatayiSentryyeGonder } from './sentry';
 
 // Tüm hatalar bu tek biçimde döner: { error: "okunur mesaj", code: "MAKINE_KODU" }
 const STATUS_CODE_MAP: Record<number, string> = {
@@ -34,6 +35,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         exception instanceof Error ? exception.stack : String(exception),
       );
     }
+    // Sadece sunucu hataları (5xx) Sentry'ye gider; 400/401/403/404 gibi istemci hataları gitmez
+    if (status >= 500) hatayiSentryyeGonder(exception);
     res.status(status).json({ error, code });
   }
 

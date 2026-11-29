@@ -19,6 +19,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
   if (res.status === 401 && typeof window !== 'undefined') {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = '/login';
     throw new ApiError('Oturum süresi doldu.', 401, 'UNAUTHORIZED');
   }

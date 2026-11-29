@@ -6,7 +6,6 @@ import { tarihSaat } from '@/lib/format';
 import { Empty, ErrorBox, Loading, PageHeader } from '@/components/ui';
 
 // Her modülün "silinenler" listesi: GET /x/deleted, geri al: PATCH /x/:id/restore, kalıcı sil: DELETE /x/:id/hard
-/* eslint-disable @typescript-eslint/no-explicit-any */
 const VARLIKLAR: { yol: string; ad: string; baslik: (r: any) => string; alt: (r: any) => string }[] = [
   { yol: 'users', ad: 'Kullanıcılar', baslik: (r) => r.ad, alt: (r) => `${r.email} · ${r.role}` },
   { yol: 'subjects', ad: 'Dersler', baslik: (r) => r.ad, alt: (r) => r.aciklama ?? '' },
