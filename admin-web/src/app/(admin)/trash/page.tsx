@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { del, get, patch } from '@/lib/api';
 import { useLoad } from '@/lib/useLoad';
 import { tarihSaat } from '@/lib/format';
-import { Empty, ErrorBox, Loading, PageHeader } from '@/components/ui';
+import { DataView, Empty, ErrorBox, Loading, PageHeader } from '@/components/ui';
 
 // Her modülün "silinenler" listesi: GET /x/deleted, geri al: PATCH /x/:id/restore, kalıcı sil: DELETE /x/:id/hard
 const VARLIKLAR: { yol: string; ad: string; baslik: (r: any) => string; alt: (r: any) => string }[] = [
@@ -56,32 +56,31 @@ export default function TrashPage() {
         ) : !data || data.length === 0 ? (
           <Empty>{sec.ad} için silinmiş kayıt yok.</Empty>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {data.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <div className="truncate font-medium text-slate-900">{sec.baslik(r)}</div>
-                  <div className="truncate text-xs text-slate-500">
-                    {sec.alt(r)} · silindi: {tarihSaat(r.deletedAt)}
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <button className="btn btn-success" onClick={() => islem(() => patch(`/${sec.yol}/${r.id}/restore`), 'Kayıt geri alındı.')}>
-                    Geri al
-                  </button>
-                  <button
-                    className="btn btn-danger"
-                    onClick={() => {
-                      if (confirm('KALICI silinecek, geri alınamaz. Emin misiniz?'))
-                        void islem(() => del(`/${sec.yol}/${r.id}/hard`), 'Kayıt kalıcı olarak silindi.');
-                    }}
-                  >
-                    Kalıcı sil
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <DataView
+            satirlar={data}
+            anahtar={(r) => r.id}
+            kolonlar={[
+              { baslik: 'Kayıt', goster: (r) => sec.baslik(r), className: 'font-medium' },
+              { baslik: 'Detay', goster: (r) => sec.alt(r), className: 'text-xs text-slate-500' },
+              { baslik: 'Silinme', goster: (r) => tarihSaat(r.deletedAt), className: 'text-xs whitespace-nowrap' },
+            ]}
+            aksiyon={(r) => (
+              <div className="flex justify-end gap-2">
+                <button className="btn btn-success" onClick={() => islem(() => patch(`/${sec.yol}/${r.id}/restore`), 'Kayıt geri alındı.')}>
+                  Geri al
+                </button>
+                <button
+                  className="btn btn-danger"
+                  onClick={() => {
+                    if (confirm('KALICI silinecek, geri alınamaz. Emin misiniz?'))
+                      void islem(() => del(`/${sec.yol}/${r.id}/hard`), 'Kayıt kalıcı olarak silindi.');
+                  }}
+                >
+                  Kalıcı sil
+                </button>
+              </div>
+            )}
+          />
         )}
       </div>
     </>

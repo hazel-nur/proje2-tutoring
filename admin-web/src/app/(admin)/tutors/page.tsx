@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { get, patch } from '@/lib/api';
 import { useLoad } from '@/lib/useLoad';
 import { para } from '@/lib/format';
-import { Badge, Empty, ErrorBox, Loading, PageHeader } from '@/components/ui';
+import { Badge, DataView, Empty, ErrorBox, Loading, PageHeader } from '@/components/ui';
 
 interface Tutor {
   id: string;
@@ -53,43 +53,52 @@ export default function TutorsPage() {
           <Empty>Bu filtrede eğitmen yok.</Empty>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {data.map((t) => (
-            <div key={t.id} className="card p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="font-semibold text-slate-900">{t.user.ad}</div>
-                  <div className="text-xs text-slate-400">{t.user.email}</div>
-                </div>
-                {t.onayli ? <Badge color="green">Onaylı</Badge> : <Badge color="amber">Onay bekliyor</Badge>}
-              </div>
-              <p className="mt-3 text-sm text-slate-600">{t.bio || <span className="text-slate-400">Biyografi girilmemiş.</span>}</p>
-              <div className="mt-3 flex flex-wrap gap-1">
-                {t.subjects.length === 0 && <span className="text-xs text-slate-400">Ders seçilmemiş</span>}
-                {t.subjects.map((s) => (
-                  <Badge key={s.id} color="indigo">
-                    {s.ad}
-                  </Badge>
-                ))}
-              </div>
-              <div className="mt-3 flex gap-4 text-xs text-slate-500">
-                <span>{para(t.saatlikUcret)} / saat</span>
-                <span>{t.deneyimYili} yıl deneyim</span>
-                <span>{t.ortalamaPuan ? `★ ${t.ortalamaPuan} (${t.yorumSayisi})` : 'Yorum yok'}</span>
-              </div>
-              <div className="mt-4">
-                {t.onayli ? (
-                  <button className="btn btn-ghost" onClick={() => onayla(t, false)}>
-                    Onayı kaldır
-                  </button>
-                ) : (
-                  <button className="btn btn-success" onClick={() => onayla(t, true)}>
-                    Onayla
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
+        <div className="card">
+          <DataView
+            satirlar={data}
+            anahtar={(t) => t.id}
+            kolonlar={[
+              {
+                baslik: 'Eğitmen',
+                goster: (t) => (
+                  <>
+                    <div className="font-semibold text-slate-900">{t.user.ad}</div>
+                    <div className="text-xs text-slate-400">{t.user.email}</div>
+                  </>
+                ),
+              },
+              {
+                baslik: 'Dersler',
+                goster: (t) =>
+                  t.subjects.length === 0 ? (
+                    <span className="text-xs text-slate-400">Ders seçilmemiş</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-1">
+                      {t.subjects.map((s) => (
+                        <Badge key={s.id} color="indigo">
+                          {s.ad}
+                        </Badge>
+                      ))}
+                    </div>
+                  ),
+              },
+              { baslik: 'Ücret', goster: (t) => `${para(t.saatlikUcret)} / saat`, className: 'whitespace-nowrap' },
+              { baslik: 'Deneyim', goster: (t) => `${t.deneyimYili} yıl`, className: 'whitespace-nowrap' },
+              { baslik: 'Puan', goster: (t) => (t.ortalamaPuan ? `★ ${t.ortalamaPuan} (${t.yorumSayisi})` : 'Yorum yok'), className: 'whitespace-nowrap' },
+              { baslik: 'Durum', goster: (t) => (t.onayli ? <Badge color="green">Onaylı</Badge> : <Badge color="amber">Onay bekliyor</Badge>) },
+            ]}
+            aksiyon={(t) =>
+              t.onayli ? (
+                <button className="btn btn-ghost" onClick={() => onayla(t, false)}>
+                  Onayı kaldır
+                </button>
+              ) : (
+                <button className="btn btn-success" onClick={() => onayla(t, true)}>
+                  Onayla
+                </button>
+              )
+            }
+          />
         </div>
       )}
     </>

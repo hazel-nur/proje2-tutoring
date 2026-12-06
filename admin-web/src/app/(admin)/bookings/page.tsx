@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { del, get, patch } from '@/lib/api';
 import { useLoad } from '@/lib/useLoad';
 import { DURUMLAR, tarihSaat } from '@/lib/format';
-import { Badge, Empty, ErrorBox, Loading, PageHeader, durumRenk } from '@/components/ui';
+import { Badge, DataView, Empty, ErrorBox, Loading, PageHeader, durumRenk } from '@/components/ui';
 
 interface Booking {
   id: string;
@@ -66,57 +66,55 @@ export default function BookingsPage() {
         ) : !data || data.length === 0 ? (
           <Empty>Randevu yok.</Empty>
         ) : (
-          <table className="w-full">
-            <thead className="border-b border-slate-200 bg-slate-50">
-              <tr>
-                <th className="th">Zaman</th>
-                <th className="th">Eğitmen</th>
-                <th className="th">Öğrenci</th>
-                <th className="th">Durum</th>
-                <th className="th"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {data.map((b) => (
-                <tr key={b.id} className="hover:bg-slate-50">
-                  <td className="td whitespace-nowrap">
+          <DataView
+            satirlar={data}
+            anahtar={(b) => b.id}
+            kolonlar={[
+              {
+                baslik: 'Zaman',
+                className: 'whitespace-nowrap',
+                goster: (b) => (
+                  <>
                     {tarihSaat(b.baslangic)}
                     <div className="text-xs text-slate-400">→ {tarihSaat(b.bitis)}</div>
-                  </td>
-                  <td className="td">{b.tutor.user.ad}</td>
-                  <td className="td">
+                  </>
+                ),
+              },
+              { baslik: 'Eğitmen', goster: (b) => b.tutor.user.ad },
+              {
+                baslik: 'Öğrenci',
+                goster: (b) => (
+                  <>
                     {b.student.user.ad}
                     {b.studentPackageId && <div className="text-xs text-slate-400">paketten</div>}
-                  </td>
-                  <td className="td">
-                    <Badge color={durumRenk(b.durum)}>{DURUMLAR[b.durum] ?? b.durum}</Badge>
-                  </td>
-                  <td className="td">
-                    <div className="flex justify-end gap-2">
-                      {(SONRAKI[b.durum] ?? []).map((s) => (
-                        <button
-                          key={s.durum}
-                          className={`btn ${s.stil}`}
-                          onClick={() => islem(() => patch(`/bookings/${b.id}/status`, { durum: s.durum }))}
-                        >
-                          {s.ad}
-                        </button>
-                      ))}
-                      <button
-                        className="btn btn-ghost text-rose-600"
-                        onClick={() => {
-                          if (confirm('Randevu silinsin mi? (Silinenler sayfasından geri alınabilir.)'))
-                            void islem(() => del(`/bookings/${b.id}`));
-                        }}
-                      >
-                        Sil
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </>
+                ),
+              },
+              { baslik: 'Durum', goster: (b) => <Badge color={durumRenk(b.durum)}>{DURUMLAR[b.durum] ?? b.durum}</Badge> },
+            ]}
+            aksiyon={(b) => (
+              <div className="flex justify-end gap-2">
+                {(SONRAKI[b.durum] ?? []).map((s) => (
+                  <button
+                    key={s.durum}
+                    className={`btn ${s.stil}`}
+                    onClick={() => islem(() => patch(`/bookings/${b.id}/status`, { durum: s.durum }))}
+                  >
+                    {s.ad}
+                  </button>
+                ))}
+                <button
+                  className="btn btn-ghost text-rose-600"
+                  onClick={() => {
+                    if (confirm('Randevu silinsin mi? (Silinenler sayfasından geri alınabilir.)'))
+                      void islem(() => del(`/bookings/${b.id}`));
+                  }}
+                >
+                  Sil
+                </button>
+              </div>
+            )}
+          />
         )}
       </div>
     </>

@@ -30,11 +30,11 @@ test("Randevu: sil (soft) -> Silinenler -> geri al -> tekrar sil -> kalıcı sil
     // --- 2) Silinenler > Randevular'da görünür; geri al ---
     await menu.getByRole("link", { name: "Silinenler" }).click();
     await page.getByRole("button", { name: "Randevular", exact: true }).click();
-    const kayit = page.getByRole("listitem").filter({ hasText: ad });
+    const kayit = page.getByRole("row", { name: new RegExp(ad) });
     await expect(kayit).toBeVisible();
     await kayit.getByRole("button", { name: "Geri al" }).click();
     await expect(page.getByText("Kayıt geri alındı.")).toBeVisible();
-    await expect(page.getByRole("listitem").filter({ hasText: ad })).toHaveCount(0);
+    await expect(page.getByRole("row", { name: new RegExp(ad) })).toHaveCount(0);
 
     // --- 3) Randevular listesinde yeniden var; öğrenci de yeniden görür ---
     await menu.getByRole("link", { name: "Randevular" }).click();
@@ -46,9 +46,9 @@ test("Randevu: sil (soft) -> Silinenler -> geri al -> tekrar sil -> kalıcı sil
     await expect(page.getByRole("row", { name: satirAdi })).toHaveCount(0);
     await menu.getByRole("link", { name: "Silinenler" }).click();
     await page.getByRole("button", { name: "Randevular", exact: true }).click();
-    await page.getByRole("listitem").filter({ hasText: ad }).getByRole("button", { name: "Kalıcı sil" }).click();
+    await page.getByRole("row", { name: new RegExp(ad) }).getByRole("button", { name: "Kalıcı sil" }).click();
     await expect(page.getByText("Kayıt kalıcı olarak silindi.")).toBeVisible();
-    await expect(page.getByRole("listitem").filter({ hasText: ad })).toHaveCount(0);
+    await expect(page.getByRole("row", { name: new RegExp(ad) })).toHaveCount(0);
 
     // Hiçbir listede yok; API de 404 verir
     await menu.getByRole("link", { name: "Randevular" }).click();
@@ -82,7 +82,7 @@ test("Kullanıcı: sil (soft) -> giriş yapamaz -> Silinenler'den geri al -> gir
     expect(giris.status()).toBe(401); // silinmiş kullanıcı giremez
 
     await menu.getByRole("link", { name: "Silinenler" }).click(); // varsayılan sekme: Kullanıcılar
-    const kayit = page.getByRole("listitem").filter({ hasText: ad });
+    const kayit = page.getByRole("row", { name: new RegExp(ad) });
     await expect(kayit).toBeVisible();
     await kayit.getByRole("button", { name: "Geri al" }).click();
     await expect(page.getByText("Kayıt geri alındı.")).toBeVisible();
