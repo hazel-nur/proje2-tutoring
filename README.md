@@ -150,7 +150,7 @@ Controller  →  Service  →  Repository (Prisma)  →  PostgreSQL
 - **Guard'lar:** `JwtAuthGuard` (token doğrular) + `RolesGuard` + `@Roles('Admin')`.
 - **Global:** `{ error, code }` biçiminde hata filtresi, `ValidationPipe({ whitelist })`, CORS, hız sınırı (throttler), Swagger.
 - **Güvenlik:** şifre bcrypt; refresh token **rotation** (her yenilemede eskisi geçersiz, eski token tekrar kullanılırsa oturum kapanır); sunucuda sadece refresh token'ın SHA-256 özeti tutulur.
-- **Randevu kuralları:** müsaitlik aralığı içinde olmalı · eğitmenin başka randevusuyla çakışamaz · öğrencinin başka randevusuyla çakışamaz · onaylı eğitmen · süre 30-180 dk · gelecekte olmalı. Çakışma kontrolü veritabanında eğitmen bazlı kilitle (`pg_advisory_xact_lock`) tekrar yapılır; iki istek aynı saati alamaz.
+- **Randevu kuralları:** müsaitlik aralığı içinde olmalı · eğitmenin başka randevusuyla çakışamaz · öğrencinin başka randevusuyla çakışamaz · onaylı eğitmen · süre 30-180 dk · gelecekte olmalı. Çakışma kontrolü, işlem içinde eğitmen satırı kilitlenerek (Prisma ile satır güncelleme) tekrar yapılır; iki istek aynı saati alamaz.
 - **Durum akışı:** `pending → confirmed → completed`, `pending/confirmed → cancelled`.
 - **Paket:** satın alınca `aktif=false` (ödeme bekliyor); ödeme başarılıysa `aktif=true`. Her paketli randevuda `kalanDers` atomik olarak 1 azalır, iptalde iade edilir.
 - **Ödeme:** **simülasyon**; gerçek ödeme sağlayıcı yoktur. `0000` ile biten kart reddedilir (`402 PAYMENT_FAILED`).
@@ -192,7 +192,7 @@ Tüm uçlar (Swagger'daki tamamı: `/api`). Ayrıntılı rol kuralları yukarıd
 
 ```bash
 cd backend
-npm test            # birim testleri (84 test, 11 dosya): auth, booking çakışma/durum, paket kalanDers, ödeme, filtre, guard, storage
+npm test            # birim testleri (85 test, 11 dosya): auth, booking çakışma/durum, paket kalanDers, ödeme, filtre, guard, storage
 npm run test:e2e    # gerçek veritabanıyla e2e duman testi (10 test). DATABASE_URL gerekir
 npm run build
 bash scripts/smoke.sh   # çalışan sunucuya karşı curl akışı (86 kontrol). jq gerekir
@@ -204,7 +204,7 @@ Smoke testi için sunucuyu `AUTH_THROTTLE_LIMIT=1000` ile başlatın (giriş hı
 | Alan | Durum |
 |---|---|
 | Backend birim testleri, e2e, build, curl akışı (3002 portunda gerçek PostgreSQL) | ✅ çalıştırıldı ve geçti |
-| Admin web | ✅ `npm run lint` ve `npm run build` geçti; üretim sunucusunda giriş, proxy, token yenileme ve Admin dışı rolün reddi `curl` ile denendi; **Playwright E2E 10/10 geçti** (gerçek Chrome, 3200'de). Ekranlar gözle (görsel olarak) incelenmedi, sadece otomatik testlerle denendi |
+| Admin web | ✅ `npm run lint` ve `npm run build` geçti; üretim sunucusunda giriş, proxy, token yenileme ve Admin dışı rolün reddi `curl` ile denendi; **Playwright E2E 12/12 geçti** (gerçek Chrome, 3200'de). Ekranlar gözle (görsel olarak) incelenmedi, sadece otomatik testlerle denendi |
 | Çapraz platform (web ↔ mobil uçları) | ✅ `backend/scripts/cross-platform.sh` 40/40 geçti (API katmanı). Mobil **ekran** cihazda denenmedi |
 | Nginx | ✅ `nginx -t` + yerel nginx ile iki alan adı (admin/api) vekilleme denendi. ⚠️ Gerçek alan adı/SSL ile denenmedi |
 | CI (GitHub Actions) | ⚠️ YAML doğrulandı, `npm ci --dry-run` ile kilit dosyaları uyumlu; GitHub üzerinde **çalıştırılmadı** |
@@ -223,7 +223,7 @@ Smoke testi için sunucuyu `AUTH_THROTTLE_LIMIT=1000` ile başlatın (giriş hı
 
 E2E = "uçtan uca": gerçek bir Chrome açılır, sanki bir insan gibi sayfada yazılır ve tıklanır.
 
-**Senaryolar (10 test):**
+**Senaryolar (12 test):**
 1. Admin girişi → İstatistikler paneli, çıkış; yanlış şifre; girişsiz kullanıcının her sayfadan `/login`'e yönlenmesi
 2. **Admin dışı rolün reddi:** Öğrenci ve Eğitmen doğru şifreyle bile "Bu panel sadece Admin rolü içindir." alır, oturum çerezi verilmez
 3. **Eğitmen onayı:** yeni kayıtlı eğitmen "Onay bekliyor" → Onayla → öğrenci token'ıyla (mobilin kullandığı uçtan) **görünür** → Onayı kaldır → görünmez
@@ -361,7 +361,7 @@ Hesap açma, `eas login`, `eas build`, TestFlight ve Play Console notları: [`do
 | 3 | **DB / Mimari** (+ S3) | PostgreSQL + Prisma 7, ERD, indeksler, katmanlı mimari; **S3 uyumlu depolama (presigned URL, opsiyonel)** | `docs/ERD.dbml`, `backend/prisma/`, `backend/src/storage/` |
 | 4 | **Backend** | NestJS, JWT access/refresh (rotation), roller, throttler, CORS, Swagger, `{error, code}` hata biçimi, 84 birim + 10 e2e + curl testi; Sentry iskeleti | `backend/` |
 | 5 | **Client** (web + mobil) | **Mobil:** Expo (SecureStore, kamera/galeri, konum, biyometrik, push iskeleti, offline önbellek). **Web:** Next.js admin paneli (Tailwind, httpOnly cookie). HeroUI **yapılmadı** (aşağıda) | `mobile/`, `admin-web/` |
-| 6 | **Entegrasyon / E2E / çapraz platform** | **Playwright** (admin web, 10 senaryo), **çapraz platform betiği** (40 kontrol), **Maestro** akış dosyaları (çalıştırılamadı), rate limit + CORS | `admin-web/e2e/`, `backend/scripts/`, `mobile/.maestro/` |
+| 6 | **Entegrasyon / E2E / çapraz platform** | **Playwright** (admin web, 12 senaryo), **çapraz platform betiği** (40 kontrol), **Maestro** akış dosyaları (çalıştırılamadı), rate limit + CORS | `admin-web/e2e/`, `backend/scripts/`, `mobile/.maestro/` |
 | 7 | **Deploy** | Dockerfile'lar, compose, **Nginx + SSL örneği**, `docker-compose.prod.yml`, **GitHub Actions CI**, **Sentry** (3 parça), **EAS Build hazırlığı** (`eas.json`), **rehberler** (VPS/Render, yönetilen DB + yedek, Vercel CI/CD, `.env` listesi, duman testi) | `deploy/`, `.github/`, `mobile/eas.json`, `docs/DEPLOY_REHBERI.md`, `docs/EAS_BUILD_ADIM_ADIM.md` |
 
 ## Yapılmayanlar (dürüst liste)
@@ -385,3 +385,9 @@ Hesap açma, `eas login`, `eas build`, TestFlight ve Play Console notları: [`do
 - Tekrarlayan (haftalık) müsaitlik yoktur; müsaitlik tarih-saat aralığı olarak girilir.
 - Ödeme simülasyondur; fatura/komisyon/eğitmene ödeme akışı yoktur.
 - Mobilde Admin ekranı yoktur (web panel kullanılır). Expo Go'da (SDK 53+) uzaktan push çalışmaz; development build gerekir.
+
+## Hocanın şartnamesine uyum notları (son düzeltmeler)
+
+- **Ham SQL yok:** Migration dışında `$queryRaw` / `$executeRaw` kullanılmaz. Randevu çakışma kilidi (eğitmen satırı güncellenerek) ve paket ders düşürme/iadesi Prisma ile yapılır (`updateMany` ile atomik azaltma).
+- **Tablo / Kart (Dual View):** Admin web (`admin-web/src/components/ui/index.tsx` > `DataView`) ve mobil (`mobile/src/components/ui/index.tsx` > `DataView`) liste ekranlarında geniş ekranda tablo, dar ekranda kart; **Tablo / Kart** düğmesiyle elle değiştirilir. E2E: `admin-web/e2e/gorunum.spec.ts`.
+- **Frontend "Package by Feature":** `admin-web/src/features/<modül>/{components,hooks,services,types}` ve `mobile/src/features/<modül>/screens`. Route dosyaları (`app/...`) sadece yönlendirme yapar.

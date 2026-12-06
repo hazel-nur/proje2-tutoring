@@ -271,7 +271,7 @@ Aşağıdaki sıra, işin mantıklı ilerleyiş sırasıdır.
 
 ### Adım 12: Seed ve testler
 - **Seed:** 4 rolden hesap, dersler, paketler, müsaitlik, tamamlanmış bir randevu + yorum. Tekrar çalıştırmak güvenli.
-- **Birim testler (84):** çakışma (uç uca, kesişen), randevu kuralları, durum akışı, paket `kalanDers`, ödeme, auth (rotation, reuse), guard, hata filtresi, storage.
+- **Birim testler (85):** çakışma (uç uca, kesişen), randevu kuralları, durum akışı, paket `kalanDers`, ödeme, auth (rotation, reuse), guard, hata filtresi, storage.
 - **E2E (10):** uygulamayı gerçek veritabanıyla çalıştırıp temel akışlar.
 - **Curl duman testi (86 kontrol):** `backend/scripts/smoke.sh`.
 - **NEDEN:** Kuralları elle denemek yorucu ve unutulur; test her değişiklikte otomatik "hala çalışıyor mu?" der.
@@ -429,5 +429,5 @@ Hedef: Sadece **ekranları** gösterip anlatmak. Hazırlık: backend açık, `np
 6. **Söyle:** "Aynı kural kullanıcı, ders, paket, randevu, yorum, müsaitlik, profil... tüm modüllerde aynı."
 
 ### Kapanış (30 sn)
-- Testleri göster: terminalde `npm test` (84 test geçti), `bash scripts/cross-platform.sh` (web'de değişiklik → mobil ucunda anında görünür) ve `admin-web`'de `npm run test:e2e` (Playwright, tarayıcı kendi kendine tıklar).
+- Testleri göster: terminalde `npm test` (85 test geçti), `bash scripts/cross-platform.sh` (web'de değişiklik → mobil ucunda anında görünür) ve `admin-web`'de `npm run test:e2e` (Playwright, tarayıcı kendi kendine tıklar).
 - Dürüstçe söyle: Docker, Maestro, EAS derlemesi, Vercel ve gerçek yayın denenmedi; mobil cihazda çalıştırılmadı.
