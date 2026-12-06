@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Tutoring (Özel Ders) platformu - Prisma 7 şeması
+// Not: rol ve durum alanları String tutulur, geçerli değerler DTO katmanında (IsIn) doğrulanır.
 
 generator client {
   provider = "prisma-client"
@@ -12,12 +10,220 @@ datasource db {
   provider = "postgresql"
 }
 
+// ---------- Hafta 3: Kullanıcı + refresh token ----------
 model User {
-  id          String    @id @default(uuid())
-  ad          String
-  email       String    @unique
-  sifreHash   String
-  role        String
-  createdAt   DateTime  @default(now())
-  deletedAt   DateTime?
+  id               String    @id @default(uuid())
+  ad               String
+  email            String    @unique
+  sifreHash        String
+  role             String // Öğrenci | Eğitmen | Veli | Admin
+  refreshTokenHash String? // son verilen refresh token'ın bcrypt hash'i (rotation)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now()) @updatedAt
+  deletedAt        DateTime?
+
+  tutorProfile   TutorProfile?
+  studentProfile StudentProfile?
+  children       StudentProfile[] @relation("VeliOgrenci")
+  payments       Payment[]
+  reviews        Review[]
+  pushTokens     PushToken[]
+
+  @@index([role])
+  @@index([deletedAt])
+}
+
+// ---------- Hafta 4: Dersler, profiller, müsaitlik ----------
+model Subject {
+  id        String    @id @default(uuid())
+  ad        String    @unique
+  aciklama  String?
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  tutors   TutorSubject[]
+  packages Package[]
+
+  @@index([deletedAt])
+}
+
+model TutorProfile {
+  id           String    @id @default(uuid())
+  userId       String    @unique
+  bio          String    @default("")
+  saatlikUcret Int       @default(0) // TL
+  deneyimYili  Int       @default(0)
+  onayli       Boolean   @default(false) // Admin onayı
+  fotoKey      String? // storage (S3) anahtarı
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+  deletedAt    DateTime?
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjects       TutorSubject[]
+  availabilities Availability[]
+  bookings       Booking[]
+  reviews        Review[]
+
+  @@index([onayli, deletedAt])
+}
+
+model TutorSubject {
+  tutorId   String
+  subjectId String
+
+  tutor   TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  subject Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([tutorId, subjectId])
+  @@index([subjectId])
+}
+
+model StudentProfile {
+  id        String    @id @default(uuid())
+  userId    String    @unique
+  sinif     String?
+  okul      String?
+  veliKodu  String    @unique // veli bu kodla öğrenciyi bağlar
+  parentId  String? // bağlı veli (User)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now()) @updatedAt
+  deletedAt DateTime?
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent          User?            @relation("VeliOgrenci", fields: [parentId], references: [id], onDelete: SetNull)
+  bookings        Booking[]
+  studentPackages StudentPackage[]
+
+  @@index([parentId])
+  @@index([deletedAt])
+}
+
+model Availability {
+  id        String    @id @default(uuid())
+  tutorId   String
+  baslangic DateTime
+  bitis     DateTime
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  tutor TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+
+  @@index([tutorId, baslangic])
+  @@index([deletedAt])
+}
+
+// ---------- Hafta 5+: Randevu, paket, ödeme, yorum, push ----------
+model Booking {
+  id               String    @id @default(uuid())
+  tutorId          String
+  studentId        String
+  baslangic        DateTime
+  bitis            DateTime
+  durum            String    @default("pending") // pending | confirmed | completed | cancelled
+  notlar           String?
+  studentPackageId String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now()) @updatedAt
+  deletedAt        DateTime?
+
+  tutor          TutorProfile    @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  student        StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  studentPackage StudentPackage? @relation(fields: [studentPackageId], references: [id], onDelete: SetNull)
+  payments       Payment[]
+  review         Review?
+
+  @@index([tutorId, baslangic])
+  @@index([studentId, baslangic])
+  @@index([durum])
+  @@index([studentPackageId])
+  @@index([deletedAt])
+}
+
+model Package {
+  id         String    @id @default(uuid())
+  ad         String
+  aciklama   String?
+  dersSayisi Int
+  fiyat      Int // TL
+  subjectId  String?
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+
+  subject         Subject?         @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  studentPackages StudentPackage[]
+
+  @@index([subjectId])
+  @@index([deletedAt])
+}
+
+model StudentPackage {
+  id         String   @id @default(uuid())
+  studentId  String
+  packageId  String
+  toplamDers Int
+  kalanDers  Int
+  aktif      Boolean  @default(false) // ödeme alınınca true
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  student  StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  package  Package        @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  bookings Booking[]
+  payments Payment[]
+
+  @@index([studentId])
+  @@index([packageId])
+}
+
+model Payment {
+  id               String   @id @default(uuid())
+  payerId          String
+  studentPackageId String?
+  bookingId        String?
+  tutar            Int
+  durum            String   @default("pending") // pending | paid | failed | refunded
+  yontem           String   @default("simulasyon")
+  referans         String?
+  createdAt        DateTime @default(now())
+
+  payer          User            @relation(fields: [payerId], references: [id], onDelete: Restrict)
+  studentPackage StudentPackage? @relation(fields: [studentPackageId], references: [id], onDelete: SetNull)
+  booking        Booking?        @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([payerId])
+  @@index([studentPackageId])
+  @@index([bookingId])
+  @@index([durum])
+}
+
+model Review {
+  id        String    @id @default(uuid())
+  bookingId String    @unique
+  tutorId   String
+  authorId  String
+  puan      Int // 1-5
+  yorum     String?
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  booking Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  tutor   TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  author  User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([tutorId, deletedAt])
+  @@index([authorId])
+}
+
+model PushToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  platform  String // ios | android | web
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

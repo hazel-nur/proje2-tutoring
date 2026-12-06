@@ -1,0 +1,33 @@
+# AKIŞ 2: Öğrenci eğitmen bulur, müsait saati seçer, randevu alır ve "Randevularım"da görür.
+# Önkoşul: backend çalışıyor + `npm run seed` yapılmış (Zeynep Hoca onaylı ve önümüzdeki günlerde müsait).
+#
+# DÜRÜST NOT: Maestro çalıştırılamadığı için DENENMEDİ. Müsait saat butonları tarihe göre değiştiği için
+# aşağıda ilk görünen "09:00–10:00" saatine dokunulur; o saat doluysa (akışı art arda çalıştırdıysanız)
+# "10:00–11:00" vb. ile değiştirin ya da seed'i yeniden kurun.
+appId: com.example.tutoring
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: subflows/giris.yaml
+    env: { EMAIL: "ogrenci@tutoring.test", SIFRE: "Test1234!" }
+- assertVisible: "Eğitmen ara"
+
+# Eğitmen ara: onaylı eğitmenler listelenir, onay bekleyen görünmez
+- assertVisible: "Zeynep Hoca"
+- assertNotVisible: "Bekleyen Hoca"
+- tapOn: "Zeynep Hoca"
+
+# Eğitmen detayı: müsait saat seç ve randevu al
+- assertVisible: "Müsait saatler"
+- scrollUntilVisible:
+    element: "09:00–10:00"
+- tapOn: "09:00–10:00"
+- tapOn: "Randevu al"
+- assertVisible: "Randevu oluşturuldu"
+- tapOn: "OK"                          # Android'de "Tamam" olabilir
+
+# Randevularım ekranında görünür (durum: Bekliyor)
+- assertVisible: "Randevularım"
+- assertVisible: "Zeynep Hoca"
+- assertVisible: "Bekliyor"

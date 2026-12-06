@@ -1,0 +1,219 @@
+// Tutoring (Özel Ders) Platformu - Veritabanı şeması (DBML)
+// Görselleştirmek için: https://dbdiagram.io/d  -> bu dosyanın içeriğini yapıştırın.
+// Kaynak gerçek şema: backend/prisma/schema.prisma
+
+Project tutoring {
+  database_type: 'PostgreSQL'
+  Note: 'Rol ve durum alanları text tutulur; geçerli değerler uygulama katmanında (DTO) doğrulanır. deletedAt dolu = soft delete.'
+}
+
+Table User {
+  id text [pk]
+  ad text [not null]
+  email text [unique, not null]
+  sifreHash text [not null, note: 'bcrypt']
+  role text [not null, note: 'Öğrenci | Eğitmen | Veli | Admin']
+  refreshTokenHash text [note: 'refresh token SHA-256 (rotation)']
+  createdAt timestamp [not null, default: `now()`]
+  updatedAt timestamp [not null, default: `now()`]
+  deletedAt timestamp [note: 'soft delete']
+
+  indexes {
+    role
+    deletedAt
+  }
+}
+
+Table Subject {
+  id text [pk]
+  ad text [unique, not null]
+  aciklama text
+  createdAt timestamp [not null, default: `now()`]
+  deletedAt timestamp
+
+  indexes { deletedAt }
+}
+
+Table TutorProfile {
+  id text [pk]
+  userId text [unique, not null]
+  bio text [not null, default: '']
+  saatlikUcret int [not null, default: 0, note: 'TL']
+  deneyimYili int [not null, default: 0]
+  onayli boolean [not null, default: false, note: 'Admin onayı']
+  fotoKey text [note: 'S3 anahtarı']
+  createdAt timestamp [not null, default: `now()`]
+  updatedAt timestamp [not null, default: `now()`]
+  deletedAt timestamp
+
+  indexes { (onayli, deletedAt) }
+}
+
+Table TutorSubject {
+  tutorId text [not null]
+  subjectId text [not null]
+
+  indexes {
+    (tutorId, subjectId) [pk]
+    subjectId
+  }
+}
+
+Table StudentProfile {
+  id text [pk]
+  userId text [unique, not null]
+  sinif text
+  okul text
+  veliKodu text [unique, not null, note: 'veli bu kodla öğrenciyi bağlar']
+  parentId text [note: 'bağlı veli (User)']
+  createdAt timestamp [not null, default: `now()`]
+  updatedAt timestamp [not null, default: `now()`]
+  deletedAt timestamp
+
+  indexes {
+    parentId
+    deletedAt
+  }
+}
+
+Table Availability {
+  id text [pk]
+  tutorId text [not null]
+  baslangic timestamp [not null]
+  bitis timestamp [not null]
+  createdAt timestamp [not null, default: `now()`]
+  deletedAt timestamp
+
+  indexes {
+    (tutorId, baslangic)
+    deletedAt
+  }
+}
+
+Table Package {
+  id text [pk]
+  ad text [not null]
+  aciklama text
+  dersSayisi int [not null]
+  fiyat int [not null, note: 'TL']
+  subjectId text
+  createdAt timestamp [not null, default: `now()`]
+  deletedAt timestamp
+
+  indexes {
+    subjectId
+    deletedAt
+  }
+}
+
+Table StudentPackage {
+  id text [pk]
+  studentId text [not null]
+  packageId text [not null]
+  toplamDers int [not null]
+  kalanDers int [not null, note: 'her randevuda 1 azalır, iptalde iade']
+  aktif boolean [not null, default: false, note: 'ödeme alınınca true']
+  createdAt timestamp [not null, default: `now()`]
+  updatedAt timestamp [not null, default: `now()`]
+
+  indexes {
+    studentId
+    packageId
+  }
+}
+
+Table Booking {
+  id text [pk]
+  tutorId text [not null]
+  studentId text [not null]
+  baslangic timestamp [not null]
+  bitis timestamp [not null]
+  durum text [not null, default: 'pending', note: 'pending | confirmed | completed | cancelled']
+  notlar text
+  studentPackageId text
+  createdAt timestamp [not null, default: `now()`]
+  updatedAt timestamp [not null, default: `now()`]
+  deletedAt timestamp
+
+  indexes {
+    (tutorId, baslangic)
+    (studentId, baslangic)
+    durum
+    studentPackageId
+    deletedAt
+  }
+}
+
+Table Payment {
+  id text [pk]
+  payerId text [not null, note: 'ödemeyi yapan kullanıcı (öğrenci veya veli)']
+  studentPackageId text
+  bookingId text
+  tutar int [not null, note: 'TL']
+  durum text [not null, default: 'pending', note: 'pending | paid | failed | refunded']
+  yontem text [not null, default: 'simulasyon']
+  referans text
+  createdAt timestamp [not null, default: `now()`]
+
+  indexes {
+    payerId
+    studentPackageId
+    bookingId
+    durum
+  }
+}
+
+Table Review {
+  id text [pk]
+  bookingId text [unique, not null, note: 'randevu başına tek yorum; sadece completed']
+  tutorId text [not null]
+  authorId text [not null]
+  puan int [not null, note: '1-5']
+  yorum text
+  createdAt timestamp [not null, default: `now()`]
+  deletedAt timestamp
+
+  indexes {
+    (tutorId, deletedAt)
+    authorId
+  }
+}
+
+Table PushToken {
+  id text [pk]
+  userId text [not null]
+  token text [unique, not null]
+  platform text [not null, note: 'ios | android | web']
+  createdAt timestamp [not null, default: `now()`]
+  updatedAt timestamp [not null, default: `now()`]
+
+  indexes { userId }
+}
+
+// ---- İlişkiler ----
+Ref: TutorProfile.userId - User.id [delete: cascade]
+Ref: StudentProfile.userId - User.id [delete: cascade]
+Ref: StudentProfile.parentId > User.id [delete: set null]
+
+Ref: TutorSubject.tutorId > TutorProfile.id [delete: cascade]
+Ref: TutorSubject.subjectId > Subject.id [delete: cascade]
+
+Ref: Availability.tutorId > TutorProfile.id [delete: cascade]
+
+Ref: Package.subjectId > Subject.id [delete: set null]
+Ref: StudentPackage.studentId > StudentProfile.id [delete: restrict]
+Ref: StudentPackage.packageId > Package.id [delete: restrict]
+
+Ref: Booking.tutorId > TutorProfile.id [delete: restrict]
+Ref: Booking.studentId > StudentProfile.id [delete: restrict]
+Ref: Booking.studentPackageId > StudentPackage.id [delete: set null]
+
+Ref: Payment.payerId > User.id [delete: restrict]
+Ref: Payment.studentPackageId > StudentPackage.id [delete: set null]
+Ref: Payment.bookingId > Booking.id [delete: set null]
+
+Ref: Review.bookingId - Booking.id [delete: cascade]
+Ref: Review.tutorId > TutorProfile.id [delete: cascade]
+Ref: Review.authorId > User.id [delete: cascade]
+
+Ref: PushToken.userId > User.id [delete: cascade]

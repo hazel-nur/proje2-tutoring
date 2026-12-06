@@ -1,0 +1,75 @@
+{
+  "expo": {
+    "name": "Tutoring",
+    "slug": "tutoring-mobile",
+    "version": "1.0.0",
+    "scheme": "tutoring",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.tutoring",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Profil fotoğrafı çekmek için kamera kullanılır.",
+        "NSPhotoLibraryUsageDescription": "Profil fotoğrafı seçmek için galeri kullanılır.",
+        "NSLocationWhenInUseUsageDescription": "Yakındaki dersleri göstermek için konum kullanılır.",
+        "NSFaceIDUsageDescription": "Uygulamaya hızlı ve güvenli giriş için Face ID kullanılır."
+      },
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.example.tutoring",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT"
+      ],
+      "versionCode": 1
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Profil fotoğrafı seçmek için galeri erişimi gerekir.",
+          "cameraPermission": "Profil fotoğrafı çekmek için kamera erişimi gerekir."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yakındaki dersleri göstermek için konum kullanılır."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Uygulamaya hızlı ve güvenli giriş için Face ID kullanılır."
+        }
+      ],
+      "expo-notifications"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "description": "Öğrenci - eğitmen randevu uygulaması (okul projesi)"
+  }
+}
