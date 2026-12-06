@@ -104,7 +104,9 @@ export class BookingsRepository {
     studentPackageId?: string;
   }) {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${data.tutorId}))`;
+      // Eğitmen satırına yazarak satır kilidi alırız (işlem bitene kadar aynı eğitmene
+      // gelen diğer randevu istekleri bekler). Ham SQL yok, sadece Prisma.
+      await tx.tutorProfile.update({ where: { id: data.tutorId }, data: { updatedAt: new Date() } });
 
       const cakisan = await tx.booking.findFirst({
         where: {
@@ -123,8 +125,11 @@ export class BookingsRepository {
       }
 
       if (data.studentPackageId) {
-        const dusen = await tx.$executeRaw`UPDATE "StudentPackage" SET "kalanDers" = "kalanDers" - 1, "updatedAt" = NOW() WHERE "id" = ${data.studentPackageId} AND "aktif" = true AND "kalanDers" > 0`;
-        if (dusen === 0) {
+        const dusen = await tx.studentPackage.updateMany({
+          where: { id: data.studentPackageId, aktif: true, kalanDers: { gt: 0 } },
+          data: { kalanDers: { decrement: 1 } },
+        });
+        if (dusen.count === 0) {
           throw new ConflictException({
             message: 'Pakette kullanılabilir ders hakkı kalmadı.',
             code: 'NO_PACKAGE_LESSONS',
@@ -140,7 +145,14 @@ export class BookingsRepository {
   updateStatus(id: string, durum: string, refundPackageId?: string | null) {
     return this.prisma.$transaction(async (tx) => {
       if (durum === 'cancelled' && refundPackageId) {
-        await tx.$executeRaw`UPDATE "StudentPackage" SET "kalanDers" = LEAST("kalanDers" + 1, "toplamDers"), "updatedAt" = NOW() WHERE "id" = ${refundPackageId}`;
+        const paket = await tx.studentPackage.findUnique({ where: { id: refundPackageId } });
+        // Toplam ders sayısını aşmasın
+        if (paket && paket.kalanDers < paket.toplamDers) {
+          await tx.studentPackage.updateMany({
+            where: { id: refundPackageId, kalanDers: paket.kalanDers },
+            data: { kalanDers: { increment: 1 } },
+          });
+        }
       }
       return tx.booking.update({ where: { id }, data: { durum }, include: INCLUDE });
     });

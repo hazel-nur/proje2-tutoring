@@ -4,11 +4,11 @@ import { BookingsRepository } from './bookings.repository';
 // $transaction'ı taklit eden sahte Prisma: callback'e sahte tx verir
 function kur(opts: { cakisan?: unknown; guncellenenSatir?: number }) {
   const tx = {
-    $executeRaw: jest
-      .fn()
-      // 1. çağrı: advisory lock, 2. çağrı: paket düşürme
-      .mockResolvedValueOnce(1)
-      .mockResolvedValueOnce(opts.guncellenenSatir ?? 1),
+    tutorProfile: { update: jest.fn().mockResolvedValue({}) },
+    studentPackage: {
+      updateMany: jest.fn().mockResolvedValue({ count: opts.guncellenenSatir ?? 1 }),
+      findUnique: jest.fn(),
+    },
     booking: {
       findFirst: jest.fn().mockResolvedValue(opts.cakisan ?? null),
       create: jest.fn().mockImplementation(async ({ data }) => ({ id: 'b1', ...data })),
@@ -30,7 +30,8 @@ describe('BookingsRepository.createLocked', () => {
     const { repo, tx } = kur({});
     const r = await repo.createLocked(veri);
     expect(r.id).toBe('b1');
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(1); // sadece kilit (paket yok)
+    expect(tx.tutorProfile.update).toHaveBeenCalledTimes(1); // sadece kilit (paket yok)
+    expect(tx.studentPackage.updateMany).not.toHaveBeenCalled();
     expect(tx.booking.create).toHaveBeenCalled();
   });
 
@@ -43,7 +44,8 @@ describe('BookingsRepository.createLocked', () => {
   it('paketli randevuda kalanDers atomik azaltılır ve randevu yazılır', async () => {
     const { repo, tx } = kur({ guncellenenSatir: 1 });
     await repo.createLocked({ ...veri, studentPackageId: 'sp1' });
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(2); // kilit + paket güncelleme
+    expect(tx.tutorProfile.update).toHaveBeenCalledTimes(1); // kilit
+    expect(tx.studentPackage.updateMany).toHaveBeenCalledTimes(1); // paket güncelleme
     expect(tx.booking.create).toHaveBeenCalled();
   });
 
@@ -57,17 +59,32 @@ describe('BookingsRepository.createLocked', () => {
 });
 
 describe('BookingsRepository.updateStatus', () => {
+  const yap = (paket: unknown) => {
+    const tx = {
+      studentPackage: {
+        findUnique: jest.fn().mockResolvedValue(paket),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      booking: { update: jest.fn().mockResolvedValue({ id: 'b1' }) },
+    };
+    return { tx, repo: new BookingsRepository({ $transaction: (cb: any) => cb(tx) } as any) };
+  };
+
   it('iptalde paketli randevunun ders hakkı iade edilir', async () => {
-    const tx = { $executeRaw: jest.fn().mockResolvedValue(1), booking: { update: jest.fn().mockResolvedValue({ id: 'b1' }) } };
-    const repo = new BookingsRepository({ $transaction: (cb: any) => cb(tx) } as any);
+    const { repo, tx } = yap({ kalanDers: 3, toplamDers: 5 });
     await repo.updateStatus('b1', 'cancelled', 'sp1');
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(tx.studentPackage.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('iade toplam ders sayısını aşmaz', async () => {
+    const { repo, tx } = yap({ kalanDers: 5, toplamDers: 5 });
+    await repo.updateStatus('b1', 'cancelled', 'sp1');
+    expect(tx.studentPackage.updateMany).not.toHaveBeenCalled();
   });
 
   it('iptal dışındaki durumlarda iade yapılmaz', async () => {
-    const tx = { $executeRaw: jest.fn(), booking: { update: jest.fn().mockResolvedValue({ id: 'b1' }) } };
-    const repo = new BookingsRepository({ $transaction: (cb: any) => cb(tx) } as any);
+    const { repo, tx } = yap({ kalanDers: 3, toplamDers: 5 });
     await repo.updateStatus('b1', 'confirmed', 'sp1');
-    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(tx.studentPackage.findUnique).not.toHaveBeenCalled();
   });
 });
