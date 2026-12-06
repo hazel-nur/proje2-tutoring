@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   TextInputProps,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from 'react-native';
@@ -189,3 +190,77 @@ const s = StyleSheet.create({
   offline: { backgroundColor: '#fef3c7', paddingVertical: 6, paddingHorizontal: 12 },
   offlineText: { color: '#92400e', fontSize: 12, textAlign: 'center' },
 });
+
+export interface Kolon<T> {
+  baslik: string;
+  goster: (satir: T) => ReactNode;
+  genislik?: number;
+}
+
+// Çift görünüm: geniş ekranda (tablet) tablo, dar ekranda (telefon) kart.
+// "Tablo / Kart" düğmesiyle elle değiştirilebilir. Kart görünümü `kart` ile özelleştirilir.
+export function DataView<T>({
+  satirlar,
+  anahtar,
+  kolonlar,
+  kart,
+  aksiyon,
+  onPress,
+}: {
+  satirlar: T[];
+  anahtar: (satir: T) => string;
+  kolonlar: Kolon<T>[];
+  kart: (satir: T) => ReactNode;
+  aksiyon?: (satir: T) => ReactNode;
+  onPress?: (satir: T) => void;
+}) {
+  const { width } = useWindowDimensions();
+  const [secim, setSecim] = useState<'auto' | 'tablo' | 'kart'>('auto');
+  const gorunen = secim === 'auto' ? (width >= 768 ? 'tablo' : 'kart') : secim;
+  const icerik = (v: ReactNode) =>
+    typeof v === 'string' || typeof v === 'number' ? <Text style={{ color: renk.yazi }}>{v}</Text> : v;
+
+  return (
+    <View testID="veri-gorunumu">
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 }}>
+        <Chip label="Tablo" active={gorunen === 'tablo'} onPress={() => setSecim('tablo')} />
+        <Chip label="Kart" active={gorunen === 'kart'} onPress={() => setSecim('kart')} />
+      </View>
+      {gorunen === 'kart' ? (
+        satirlar.map((r) => (
+          <Pressable key={anahtar(r)} disabled={!onPress} onPress={() => onPress?.(r)}>
+            {kart(r)}
+          </Pressable>
+        ))
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator>
+          <View style={{ borderWidth: 1, borderColor: renk.cizgi, borderRadius: 12, backgroundColor: renk.beyaz, overflow: 'hidden' }}>
+            <View style={{ flexDirection: 'row', backgroundColor: renk.zemin, borderBottomWidth: 1, borderBottomColor: renk.cizgi }}>
+              {kolonlar.map((k) => (
+                <Text key={k.baslik} style={{ width: k.genislik ?? 140, padding: 10, fontSize: 12, fontWeight: '700', color: renk.soluk }}>
+                  {k.baslik.toUpperCase()}
+                </Text>
+              ))}
+              {aksiyon && <Text style={{ width: 200, padding: 10 }} />}
+            </View>
+            {satirlar.map((r) => (
+              <Pressable
+                key={anahtar(r)}
+                disabled={!onPress}
+                onPress={() => onPress?.(r)}
+                style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: renk.cizgi }}
+              >
+                {kolonlar.map((k) => (
+                  <View key={k.baslik} style={{ width: k.genislik ?? 140, padding: 10 }}>
+                    {icerik(k.goster(r))}
+                  </View>
+                ))}
+                {aksiyon && <View style={{ width: 200, padding: 10, flexDirection: 'row', gap: 6 }}>{aksiyon(r)}</View>}
+              </Pressable>
+            ))}
+          </View>
+        </ScrollView>
+      )}
+    </View>
+  );
+}
