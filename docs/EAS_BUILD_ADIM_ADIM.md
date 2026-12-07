@@ -34,7 +34,7 @@
 | **Google Play Console** | Android mağazası | Tek seferlik küçük bir kayıt ücreti |
 | **Apple Developer Program** | iOS / TestFlight | Yıllık ücret |
 
-Sadece okul sunumu için **Android `preview` (.apk)** yeterlidir: Apple/Google hesabı gerektirmez, dosyayı telefona atıp kurarsınız.
+Sadece deneme ve teslim için **Android `preview` (.apk)** yeterlidir: Apple/Google hesabı gerektirmez, dosyayı telefona atıp kurarsınız.
 
 ## Adım 1: Araçları kur ve giriş yap
 

@@ -5,7 +5,7 @@ Bu belge, projeyi **hiç kod okumadan** anlamak isteyenler içindir. Her adımda
 - **NE yaptık?**
 - **NEDEN yaptık?**
 
-Sonda terim sözlüğü ve video çekimi için akış vardır. (Sonradan eklenen testler, CI, Nginx, wireframe, Sentry, EAS ve deploy rehberi: Bölüm 11.)
+Terim sözlüğü Bölüm 3'tedir. (Sonradan eklenen testler, CI, Nginx, wireframe, Sentry, EAS ve deploy rehberi: Bölüm 11.)
 
 ---
 
@@ -386,48 +386,3 @@ Aşağıdaki sıra, işin mantıklı ilerleyiş sırasıdır.
 | Randevu "dolu" diyor | O saat başka randevuyla çakışıyor ya da müsaitlik dışında. |
 | Sildim ama veritabanında duruyor | Soft delete: `deletedAt` dolu. "Silinenler"den geri alınır veya kalıcı silinir. |
 | Hard delete 409 veriyor | Kayda bağlı başka kayıtlar var (örn. randevusu olan eğitmen). Önce onları kaldırın. |
-
----
-
-# 13. VİDEO AKIŞI (kod okumadan, ~8-10 dakika)
-
-Hedef: Sadece **ekranları** gösterip anlatmak. Hazırlık: backend açık, `npm run seed` yapılmış, Admin web `http://localhost:3200`, Swagger `http://localhost:<port>/api`.
-
-### Sahne 1: Proje yapısı (1 dk)
-- Dosya gezgininde 3 klasörü göster: `backend`, `mobile`, `admin-web`; yanında `docs` ve `docker-compose.yml`.
-- **Söyle:** "Bir backend ve iki istemci var: mobil ve admin paneli. Veritabanı PostgreSQL. Backend katmanlı: Controller, Service, Repository. Kod özelliğe göre klasörlere ayrılmış: bookings, payments, packages gibi."
-- `backend/src` içindeki klasör isimlerini göstermek yeterli, dosya açmaya gerek yok.
-- `docs/ERD.dbml` içeriğini dbdiagram.io'da çizdirip tabloları göster (User, TutorProfile, Booking, Package...).
-
-### Sahne 2: Swagger (2 dk)
-1. Tarayıcıda `/api` aç. **Söyle:** "Bu API'nin canlı dokümanı. Gruplar: auth, users, bookings, packages..."
-2. `POST /auth/login` → **Try it out** → `admin@tutoring.test` / `Test1234!` → Execute. Cevapta `accessToken` ve `refreshToken` görünür. **Söyle:** "Access 15 dakika, refresh 7 gün."
-3. Sağ üstte **Authorize**'a access token'ı yapıştır.
-4. `GET /stats` çalıştır → sayılar gelir.
-5. **Rol denemesi:** çıkış yap (Authorize → Logout), `ogrenci@tutoring.test` ile giriş yap, token'ı koy, `GET /users` dene → **403 Forbidden**, cevap `{ "error": "...", "code": "FORBIDDEN" }`. **Söyle:** "Öğrenci admin ucuna giremez; hata hep aynı biçimde."
-6. İsteğe bağlı: öğrenciyle `POST /bookings` → çakışan saatle dene → `409 BOOKING_OVERLAP`.
-
-### Sahne 3: Admin Panel (2,5 dk)
-1. `http://localhost:3200` → `admin@tutoring.test` ile giriş. (Öğrenci hesabıyla deneyip "sadece Admin" uyarısını göstermek güzel olur.)
-2. **İstatistikler:** kartlar, rol ve randevu durumu çubukları.
-3. **Eğitmen Onayı:** "Onay bekleyenler" → *Bekleyen Hoca* → **Onayla**. **Söyle:** "Onaylanmayan eğitmen öğrencilere görünmez."
-4. **Randevular:** filtre düğmeleri; bir "Bekliyor" randevuyu **Onayla**, sonra **Tamamla**.
-5. **Kullanıcılar:** arama, rol filtresi.
-
-### Sahne 4: Roller (1,5 dk)
-- Kullanıcılar sayfasında bir kullanıcının rolünü açılır listeden değiştir (onay kutusu çıkar). **Söyle:** "Dört rol var: Öğrenci, Eğitmen, Veli, Admin. Rol değişince kullanıcının yenileme bileti iptal olur, yeniden giriş yapması gerekir."
-- Kendi rolünü değiştirmeyi dene → hata ("Kendi rolünüzü değiştiremezsiniz"). Son Admin koruması da aynı mantıkta.
-- Kök `README.md`'deki **rol matrisi** tablosunu göster.
-- (Opsiyonel, telefon varsa) mobilde öğrenci ve eğitmen sekmelerinin farklı olduğunu göster.
-
-### Sahne 5: Soft delete / Hard delete (2 dk)
-1. **Kullanıcılar** sayfasında bir test kullanıcısını **Sil**. **Söyle:** "Bu soft delete. Kayıt gitmedi, sadece işaretlendi."
-2. Listeden kayboldu. **Silinenler** sayfasına geç → *Kullanıcılar* sekmesi → kayıt orada.
-3. **Geri al** → Kullanıcılar sayfasında tekrar görünür. **Söyle:** "Yanlışlıkla silmeyi geri alabiliyoruz."
-4. Tekrar sil → **Silinenler** → **Kalıcı sil** → onayla. **Söyle:** "Bu hard delete. Veritabanından tamamen gitti, geri dönüşü yok, sadece Admin yapabilir."
-5. Swagger'da aynı üçlüyü göster: `DELETE /subjects/{id}`, `GET /subjects/deleted`, `PATCH /subjects/{id}/restore`, `DELETE /subjects/{id}/hard`. Öğrenci/eğitmen token'ıyla `/hard` → 403.
-6. **Söyle:** "Aynı kural kullanıcı, ders, paket, randevu, yorum, müsaitlik, profil... tüm modüllerde aynı."
-
-### Kapanış (30 sn)
-- Testleri göster: terminalde `npm test` (85 test geçti), `bash scripts/cross-platform.sh` (web'de değişiklik → mobil ucunda anında görünür) ve `admin-web`'de `npm run test:e2e` (Playwright, tarayıcı kendi kendine tıklar).
-- Dürüstçe söyle: Docker, Maestro, EAS derlemesi, Vercel ve gerçek yayın denenmedi; mobil cihazda çalıştırılmadı.
